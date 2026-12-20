@@ -64,6 +64,7 @@ a{color:inherit}
 .cw svg{display:block;width:100%;overflow:visible;touch-action:pan-y}
 .cw text{font-size:11px;fill:var(--sub);font-family:inherit}
 .cw text.ev{fill:var(--ink);font-weight:700}
+.cw text.halo{paint-order:stroke;stroke:var(--card);stroke-width:4px;stroke-linejoin:round}
 .tip{position:absolute;pointer-events:none;background:var(--card);border:1px solid var(--line);border-radius:10px;padding:8px 10px;font-size:12px;line-height:1.5;box-shadow:0 4px 14px rgba(0,0,0,.12);min-width:150px;display:none;z-index:3}
 .tip b{font-size:13px}
 .tip .r{display:flex;justify-content:space-between;gap:12px}
@@ -130,7 +131,7 @@ th:first-child,td:first-child{text-align:left}
  <details><summary>숫자로 보기</summary><div id="mtab"></div></details>
 </section>
 <section class="card boost" id="boost"></section>
-<section class="card"><h2>최근 거래 (원장)</h2><ul class="trades" id="trades"></ul></section>
+<section class="card"><h2>최근 거래 (원장)</h2><ul class="trades" id="trades"></ul><details><summary>더 보기</summary><ul class="trades" id="trades2"></ul></details></section>
 <div class="foot" id="foot"></div>
 </div>
 </main>
@@ -218,11 +219,12 @@ function render(){
  $("boost").style.borderLeftColor=B.color||"var(--sub)";
  $("boost").innerHTML='<h2>부스터 상태</h2><b>'+esc(B.head||"정보 없음")+'</b>'+(B.l2?'<p>'+esc(B.l2)+'</p>':"")+(B.l3?'<p>'+esc(B.l3)+'</p>':"")+
   '<p class="k">'+esc(B.l4||"")+' · <a href="https://matin32644-prog.github.io/booster/">부스터 페이지 →</a></p>';
- $("trades").innerHTML=D.rows.map(function(r){
+ var li=D.rows.map(function(r){
   var neg=r[3]<0;
   return '<li class="'+(r[6]?"void":"")+'"><span class="d">'+md(r[0])+'</span><span class="w"><i style="background:'+(col[r[1]]||"var(--ctx)")+'"></i>'+r[1]+' '+esc(r[2])+'</span>'+
    '<span class="a">'+(neg?"−":"+")+Math.abs(r[3]).toFixed(4)+'주</span>'+
-   '<span class="n">'+(r[4]?'$'+r[4].toFixed(2)+' · ':"")+(r[5]?sw(r[5]):"")+(r[6]?' · '+esc(r[6]):"")+'</span></li>';}).join("");
+   '<span class="n">'+(r[4]?'$'+r[4].toFixed(2)+' · ':"")+(r[5]?sw(r[5]):"")+(r[6]?' · '+esc(r[6]):"")+(r[2]==="잔고 맞춤"&&!r[6]?' · 증권사 잔고와 맞춘 줄':"")+'</span></li>';});
+ $("trades").innerHTML=li.slice(0,8).join("");$("trades2").innerHTML=li.slice(8).join("");
  $("foot").innerHTML='원장(qld_ledger) 기준이에요. 매일 신호대로 샀다고 적고, 증권사 잔고와 다르면 «잔고 맞춤» 줄로 맞춥니다'+(D.recon?'(마지막 '+md(D.recon)+')':"")+'. 원장 날짜는 신호 봉 날짜라 실제 체결일과 하루 어긋날 수 있어요.<br>'+
   '평가는 야후 시세(정규장 실시간, 프리·애프터는 1분봉)와 원달러 '+D.fx.t.slice(6)+' 값. 손익 = 평가액 − 넣은 돈. 낙폭은 펀드 기준가 방식(새로 넣은 돈은 빼고 잼).<br>'+
   '갱신: 미국 정규장 1분마다 · 프리·애프터 5분 · 그 밖 15분. 이 페이지는 1분마다 새로 읽어요.'+(D.chk&&D.chk.length?'<br>⚠ 검산 어긋남: '+esc(D.chk.join(" / ")):"")+
@@ -239,7 +241,7 @@ function series(){
  if(RANGE!=="all"){var k=parseInt(RANGE,10),cut=new Date(Date.now()-k*864e5).toISOString().slice(0,10);pts=pts.filter(function(p){return p.now||p.d>=cut;});}
  return pts;
 }
-function niceStep(mx){var raw=mx/4,p=Math.pow(10,Math.floor(Math.log10(raw))),m=raw/p;return (m<=1?1:m<=2?2:m<=2.5?2.5:m<=5?5:10)*p;}
+function niceStep(mx){var raw=mx/5,p=Math.pow(10,Math.floor(Math.log10(raw))),m=raw/p;return (m<=1?1:m<=2?2:m<=2.5?2.5:m<=5?5:10)*p;}
 function drawHist(){
  var svg=$("hsvg"),W=$("hw").clientWidth||340,Hh=230,L=4,R=56,T=10,Bm=22,pts=series(),n=pts.length;
  svg.setAttribute("viewBox","0 0 "+W+" "+Hh);svg.setAttribute("height",Hh);
@@ -259,9 +261,9 @@ function drawHist(){
  s+='<path d="'+ln+'" fill="none" stroke="'+ink+'" stroke-width="2" stroke-dasharray="5 3"/>';
  var e=pts[n-1],et=e.q+e.t+e.c;
  s+='<circle cx="'+x(n-1)+'" cy="'+y(et)+'" r="4.5" fill="'+css("--card")+'" stroke="'+ink+'" stroke-width="2"/>';
- var ly1=y(et),ly2=y(e.inv);if(Math.abs(ly1-ly2)<14){if(ly1<ly2){ly1-=7;ly2+=7;}else{ly1+=7;ly2-=7;}}
- s+='<text class="ev" x="'+(x(n-1)-8)+'" y="'+(ly1-6)+'" text-anchor="end">평가 '+man(et)+'</text>';
- s+='<text x="'+(x(n-1)-8)+'" y="'+(ly2+(ly2>ly1?14:-6))+'" text-anchor="end">넣은 돈 '+man(e.inv)+'</text>';
+ var below=et<e.inv,ly1=y(et)+(below?18:-9),ly2=y(e.inv)+(below?-8:16);
+ s+='<text class="ev halo" x="'+(x(n-1)-6)+'" y="'+ly1+'" text-anchor="end">평가 '+man(et)+'</text>';
+ s+='<text class="halo" x="'+(x(n-1)-6)+'" y="'+ly2+'" text-anchor="end">넣은 돈 '+man(e.inv)+'</text>';
  s+='<line id="hx" x1="0" x2="0" y1="'+T+'" y2="'+(Hh-Bm)+'" stroke="'+ink+'" stroke-width="1" style="display:none"/>';
  s+='<rect x="'+L+'" y="0" width="'+(W-L-R)+'" height="'+Hh+'" fill="transparent" id="hhit"/>';
  svg.innerHTML=s;
