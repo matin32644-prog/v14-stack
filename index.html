@@ -313,7 +313,7 @@ async function load(){
 function showLock(msg){$("dash").style.display="none";$("lock").style.display="block";$("kmsg").textContent=msg||"";}
 async function start(k){
  try{KEY=await importKey(k);}catch(e){showLock("열쇠 모양이 아니에요.");return;}
- localStorage.setItem(LS,k);$("lock").style.display="none";$("dash").style.display="block";
+ localStorage.setItem(LS,k);try{if(navigator.storage&&navigator.storage.persist)navigator.storage.persist();}catch(e){}$("lock").style.display="none";$("dash").style.display="block";
  await load();
 }
 $("kbtn").onclick=function(){var k=takeKey($("kin").value.trim());if(k)start(k);else $("kmsg").textContent="열쇠를 찾지 못했어요.";};
